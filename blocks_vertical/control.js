@@ -58,8 +58,20 @@ Blockly.Blocks['control_forever'] = {
         }
       ],
       "category": Blockly.Categories.control,
-      "extensions": ["colours_control", "shape_end"]
+      "extensions": ["colours_control", "shape_statement"]
     });
+        this.setNextStatement(false);
+    this.hasBreak_ = false;
+  },
+  mutationToDom: function() {
+    var container = document.createElement('mutation');
+    container.setAttribute('hasbreak', this.hasBreak_);
+    return container;
+  },
+  domToMutation: function(xmlElement) {
+    var hasNext = (xmlElement.getAttribute('hasbreak') == 'true');
+    this.hasBreak_ = hasNext;
+    this.setNextStatement(hasNext, "normal");
   }
 };
 

@@ -885,3 +885,37 @@ Blockly.Blocks['motion_yscroll'] = {
     });
   }
 };
+
+
+
+Blockly.Blocks["motion_pointtowards_xyfrom"] = {
+  /**
+   * Block to point towards a specific x and y coordinate from an x y position.
+   * @this Blockly.Block
+    */
+  init: function() {
+    this.jsonInit({
+      "message0": "point towards x: %1 y: %2 from x: %3 y: %4",
+      "args0": [
+        {
+          "type": "input_value",
+          "name": "X"
+        },
+        {
+          "type": "input_value",
+          "name": "Y"
+        },
+        {
+          "type": "input_value",
+          "name": "FROMX"
+        },
+        {
+          "type": "input_value",
+          "name": "FROMY"
+        }
+      ],
+      "category": Blockly.Categories.motion,
+      "extensions": ["colours_motion", "shape_statement"]
+    });
+  }
+};

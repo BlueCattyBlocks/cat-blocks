@@ -1018,3 +1018,191 @@ Blockly.Blocks['control_javascript_command'] = {
     });
   }
 };
+
+
+Blockly.Blocks['control_try_catch'] = {
+  /**
+   * Block for try-catch.
+   * @this Blockly.Block
+   */
+  init: function () {
+    this.jsonInit({
+      "type": "control_try_catch",
+      "message0": "try to do",
+      "message1": "%1",
+      "message2": "if a block errors",
+      "message3": "%1",
+      "args1": [
+        {
+          "type": "input_statement",
+          "check": 'normal',
+          "name": "SUBSTACK"
+        }
+      ],
+      "args3": [
+        {
+          "type": "input_statement",
+          "check": 'normal',
+          "name": "SUBSTACK2"
+        }
+      ],
+      "category": Blockly.Categories.control,
+      "extensions": ["colours_control", "shape_statement"]
+    });
+  }
+};
+
+Blockly.Blocks['control_throw_error'] = {
+  init: function () {
+    this.jsonInit({
+      "message0": 'throw error %1',
+      "args0": [
+        {
+          "type": "input_value",
+          "name": "ERROR"
+        }
+      ],
+      "category": Blockly.Categories.control,
+      "extensions": ["colours_control", "shape_end"]
+    });
+  }
+};
+
+Blockly.Blocks['control_error'] = {
+  /**
+   * pm: Block to get a try catch error.
+   * @this Blockly.Block
+   */
+  init: function () {
+    this.jsonInit({
+      "message0": "error",
+      "category": Blockly.Categories.control,
+      "extensions": ["colours_control", "output_string"]
+    });
+  }
+};
+
+Blockly.Blocks['control_is_clone'] = {
+  /**
+   * pm: Block to check if a sprite is a clone.
+   * @this Blockly.Block
+   */
+  init: function () {
+    this.jsonInit({
+      "message0": "is clone?",
+      "category": Blockly.Categories.control,
+      "extensions": ["colours_control", "output_boolean"]
+    });
+  }
+};
+
+Blockly.Blocks['control_exitLoop'] = {
+  init: function() {
+    this.jsonInit({
+      "message0": 'escape loop %1',
+      "args0": [
+        {
+          "type": "field_image",
+          "src": Blockly.mainWorkspace.options.pathToMedia + "arrow-down.svg",
+          "width": 24,
+          "height": 24,
+          "alt": "↓",
+          "flip_rtl": true
+        }
+      ],
+      "category": Blockly.Categories.control,
+      "extensions": ["colours_control", "shape_end"]
+    });
+
+    this.oldLoopBlock = null;
+
+    // its rather expensive to start listening to Blockly Events, its lighter to
+    // patch these functions for this specific block
+    this.originalSetDraggingFunc = this.setDragging;
+    this.setDragging = function(adding) {
+      this.originalSetDraggingFunc.call(this, adding);
+
+      if (adding) {
+        if (!this.getParent() && this.oldLoopBlock) {
+          this.setForeverNub(this.oldLoopBlock, false, true);
+        }
+      } else {
+        queueMicrotask(() => this.climbBlockTree((block) => {
+          this.setForeverNub(block, true, true);
+        }));
+      }
+    }
+
+    this.originalSetParent = this.setParent;
+    this.setParent = function(...args) {
+      this.originalSetParent.call(this, ...args);
+      if (this.isInsertionMarker_) return;
+
+      queueMicrotask(() => {
+        if (args[0]) this.climbBlockTree((block) => this.setForeverNub(block, true, true));
+        else {
+          if (!this.oldLoopBlock || this.workspace === null) return;
+          this.setForeverNub(this.oldLoopBlock, false, false);
+        }
+      });
+    }
+  },
+  climbBlockTree: function(callback) {
+    // recursively climb tree until we reach a forever loop block
+    let parent = this.getParent();
+    while (parent !== null) {
+      if (parent.type === "control_forever") {
+        // a smart way to check if we are a child is by checking our position
+        // child blocks are not aligned on the x axis
+        var childPos = this.getRelativeToSurfaceXY();
+        var parentPos = parent.getRelativeToSurfaceXY();
+        if (Math.round(childPos.x) !== Math.round(parentPos.x)) {
+          callback(parent);
+          return;
+        }
+      }
+
+      parent = parent.getParent();
+    }
+  },
+  setForeverNub: function(block, adding, callMutation) {
+    var oldMutation = Blockly.Xml.domToText(block.mutationToDom());
+    if (adding) {
+      block.setNextStatement(true, "normal");
+      block.hasBreak_ = true;
+      this.oldLoopBlock = block;
+      this.updateForeverMutation(oldMutation, this.oldLoopBlock);
+    } else {
+      this.oldLoopBlock.setNextStatement(false);
+      this.oldLoopBlock.hasBreak_ = false;
+      if (callMutation) this.updateForeverMutation(oldMutation, this.oldLoopBlock);
+      this.oldLoopBlock = null;
+    }
+  },
+  updateForeverMutation: function(oldMutation, foreverBlock) {
+    var newMutation = Blockly.Xml.domToText(foreverBlock.mutationToDom());
+    Blockly.Events.fire(new Blockly.Events.BlockChange(
+      foreverBlock, 'mutation', null, oldMutation, newMutation
+    ));
+  }
+};
+
+Blockly.Blocks['control_continueLoop'] = {
+  init: function() {
+    this.jsonInit({
+      "message0": 'continue loop %1',
+      "args0": [
+        {
+          "type": "field_image",
+          "src": Blockly.mainWorkspace.options.pathToMedia + "repeat.svg",
+          "width": 24,
+          "height": 24,
+          "alt": "*",
+          "flip_rtl": true
+        }
+      ],
+      "category": Blockly.Categories.control,
+      "extensions": ["colours_control", "shape_end"]
+    });
+  }
+};

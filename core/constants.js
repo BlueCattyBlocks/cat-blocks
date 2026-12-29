@@ -270,6 +270,7 @@ Blockly.Categories = {
   "sensing": "sensing",
   "operators": "operators",
   "more": "more"
+  "comments": "comments"
 };
 
 /**
